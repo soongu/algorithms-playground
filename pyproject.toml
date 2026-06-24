@@ -1,0 +1,20 @@
+[project]
+name = "algorithms-playground"
+version = "0.1.0"
+description = "자료구조·알고리즘 직접 구현 + 코딩테스트 풀이 템플릿 (강의 백과사전 학습용 저장소)"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+]
+
+[tool.pytest.ini_options]
+# tests/ 의 pytest 가 structures/·algorithms/·patterns/·complexity/ 를 임포트할 수 있게
+# 프로젝트 루트를 import 경로에 올린다.
+pythonpath = ["."]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-q"

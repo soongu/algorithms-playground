@@ -14,6 +14,18 @@ from structures.stack_queue import (
     next_greater,
     is_palindrome_deque,
 )
+from structures.linked_list import (
+    Node,
+    SinglyLinkedList,
+    DoublyLinkedList,
+    remove_all_naive,
+    remove_all_dummy,
+    from_list,
+    to_pylist,
+    reverse_list,
+    has_cycle,
+    find_middle,
+)
 
 
 # ── Stack: LIFO ─────────────────────────────────────────────────────────────
@@ -87,3 +99,116 @@ def test_is_palindrome_deque():
     assert is_palindrome_deque("hello") is False
     assert is_palindrome_deque("a") is True                 # 한 글자
     assert is_palindrome_deque("") is True                  # 빈 문자열
+
+
+# ── B-2 단일 연결 리스트 ────────────────────────────────────────────────────
+def test_singly_append_and_push_front():
+    sll = SinglyLinkedList()
+    for x in [1, 2, 3]:
+        sll.append(x)
+    sll.push_front(0)                                       # 맨 앞 O(1)
+    assert sll.to_list() == [0, 1, 2, 3]
+    assert len(sll) == 4
+
+
+def test_singly_empty():
+    sll = SinglyLinkedList()
+    assert sll.to_list() == []
+    assert len(sll) == 0
+    assert sll.find(1) is None
+
+
+def test_singly_insert_after_o1():
+    sll = SinglyLinkedList()
+    for x in [1, 2, 3]:
+        sll.append(x)
+    node2 = sll.find(2)
+    sll.insert_after(node2, 99)                             # 2 뒤에 끼우기
+    assert sll.to_list() == [1, 2, 99, 3]
+    assert len(sll) == 4
+
+
+def test_singly_delete_after():
+    sll = SinglyLinkedList()
+    for x in [1, 2, 3, 4]:
+        sll.append(x)
+    node2 = sll.find(2)
+    sll.delete_after(node2)                                 # 2 다음(3) 제거
+    assert sll.to_list() == [1, 2, 4]
+    assert len(sll) == 3
+    tail = sll.find(4)
+    sll.delete_after(tail)                                  # 꼬리 다음은 없음 → 무변화
+    assert sll.to_list() == [1, 2, 4]
+    assert len(sll) == 3
+
+
+# ── 더미 헤드: naive와 dummy가 같은 결과 ────────────────────────────────────
+def test_remove_all_naive_and_dummy_agree():
+    # 맨 앞·가운데·꼬리에 target이 섞여 있어도 둘이 같은 결과
+    assert to_pylist(remove_all_naive(from_list([3, 3, 1, 3, 2]), 3)) == [1, 2]
+    assert to_pylist(remove_all_dummy(from_list([3, 3, 1, 3, 2]), 3)) == [1, 2]
+
+
+def test_remove_all_head_and_all_targets():
+    assert to_pylist(remove_all_naive(from_list([7, 7, 7]), 7)) == []   # 전부 제거
+    assert to_pylist(remove_all_dummy(from_list([7, 7, 7]), 7)) == []
+    assert to_pylist(remove_all_naive(from_list([1, 2, 3]), 9)) == [1, 2, 3]  # 없는 값
+    assert to_pylist(remove_all_dummy(from_list([1, 2, 3]), 9)) == [1, 2, 3]
+
+
+# ── B-2 이중 연결 리스트 (deque의 속) ───────────────────────────────────────
+def test_doubly_both_ends_o1():
+    dll = DoublyLinkedList()
+    dll.append(2)
+    dll.append(3)
+    dll.appendleft(1)
+    assert dll.to_list() == [1, 2, 3]
+    assert len(dll) == 3
+    assert dll.popleft() == 1
+    assert dll.pop() == 3
+    assert dll.to_list() == [2]
+
+
+def test_doubly_pop_empty_raises():
+    dll = DoublyLinkedList()
+    with pytest.raises(IndexError):
+        dll.pop()
+    with pytest.raises(IndexError):
+        dll.popleft()
+
+
+def test_doubly_delete_node_o1():
+    dll = DoublyLinkedList()
+    for x in [1, 2, 3]:
+        dll.append(x)
+    mid = dll.head.next                                     # 값 2 노드
+    dll.delete(mid)
+    assert dll.to_list() == [1, 3]
+    assert len(dll) == 2
+    dll.delete(dll.head)                                    # 머리 제거
+    assert dll.to_list() == [3]
+
+
+# ── 뒤집기 ──────────────────────────────────────────────────────────────────
+def test_reverse_list():
+    assert to_pylist(reverse_list(from_list([1, 2, 3]))) == [3, 2, 1]
+    assert to_pylist(reverse_list(from_list([1]))) == [1]   # 한 노드
+    assert to_pylist(reverse_list(from_list([]))) == []     # 빈 리스트
+
+
+# ── 사이클 검출 (플로이드) ──────────────────────────────────────────────────
+def test_has_cycle():
+    assert has_cycle(from_list([1, 2, 3])) is False
+    assert has_cycle(from_list([])) is False
+    # 꼬리를 가운데로 이어 고리를 만든다
+    head = from_list([1, 2, 3, 4])
+    tail = head.next.next.next                              # 값 4 노드
+    tail.next = head.next                                   # 4 -> 2 로 잇기 (고리)
+    assert has_cycle(head) is True
+
+
+# ── 가운데 찾기 (빠른/느린 포인터) ──────────────────────────────────────────
+def test_find_middle():
+    assert find_middle(from_list([1, 2, 3, 4, 5])).val == 3    # 홀수: 진짜 가운데
+    assert find_middle(from_list([1, 2, 3, 4])).val == 3       # 짝수: 뒤쪽 가운데
+    assert find_middle(from_list([1])).val == 1

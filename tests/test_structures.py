@@ -26,6 +26,13 @@ from structures.linked_list import (
     has_cycle,
     find_middle,
 )
+from structures.hash_table import (
+    string_hash,
+    HashTableChaining,
+    HashTableOpenAddressing,
+    two_sum,
+    char_frequency,
+)
 
 
 # ── Stack: LIFO ─────────────────────────────────────────────────────────────
@@ -212,3 +219,102 @@ def test_find_middle():
     assert find_middle(from_list([1, 2, 3, 4, 5])).val == 3    # 홀수: 진짜 가운데
     assert find_middle(from_list([1, 2, 3, 4])).val == 3       # 짝수: 뒤쪽 가운데
     assert find_middle(from_list([1])).val == 1
+
+
+# ── B-3 해시 함수 ───────────────────────────────────────────────────────────
+def test_string_hash_in_range_and_deterministic():
+    for word in ["apple", "banana", "", "a"]:
+        idx = string_hash(word, 8)
+        assert 0 <= idx < 8                        # 늘 0..capacity-1 범위 안
+    assert string_hash("apple", 8) == string_hash("apple", 8)   # 같은 입력 같은 값
+
+
+# ── B-3 체이닝 해시 테이블 ──────────────────────────────────────────────────
+def test_chaining_put_get_remove():
+    ht = HashTableChaining()
+    ht.put("a", 1)
+    ht.put("b", 2)
+    assert ht.get("a") == 1
+    assert ht.get("b") == 2
+    assert len(ht) == 2
+    assert "a" in ht and "z" not in ht
+    ht.remove("a")
+    assert "a" not in ht
+    assert len(ht) == 1
+    with pytest.raises(KeyError):
+        ht.get("a")
+    with pytest.raises(KeyError):
+        ht.remove("ghost")
+
+
+def test_chaining_update_existing_key():
+    ht = HashTableChaining()
+    ht.put("k", 10)
+    ht.put("k", 99)                                # 같은 키 → 갱신(새 칸 아님)
+    assert ht.get("k") == 99
+    assert len(ht) == 1
+
+
+def test_chaining_collision_same_bucket():
+    ht = HashTableChaining(capacity=4)
+    ht.put(1, "a")
+    ht.put(5, "b")                                 # 1 % 4 == 5 % 4 == 1 → 같은 칸 충돌
+    assert ht.get(1) == "a"                        # 충돌해도 둘 다 찾힌다
+    assert ht.get(5) == "b"
+    assert len(ht) == 2
+
+
+def test_chaining_resize_keeps_all():
+    ht = HashTableChaining(capacity=4)
+    for k in range(20):
+        ht.put(k, k * 10)                          # 적재율 넘으면 리사이징 발생
+    assert len(ht) == 20
+    assert all(ht.get(k) == k * 10 for k in range(20))
+
+
+# ── B-3 개방 주소법 해시 테이블 ─────────────────────────────────────────────
+def test_open_addressing_put_get_remove():
+    ht = HashTableOpenAddressing()
+    ht.put("a", 1)
+    ht.put("b", 2)
+    assert ht.get("a") == 1
+    assert ht.get("b") == 2
+    assert len(ht) == 2
+    ht.put("a", 100)                               # 갱신
+    assert ht.get("a") == 100
+    assert len(ht) == 2
+    ht.remove("a")
+    assert "a" not in ht
+    with pytest.raises(KeyError):
+        ht.get("a")
+
+
+def test_open_addressing_tombstone_keeps_probe_chain():
+    ht = HashTableOpenAddressing(capacity=8)
+    ht.put(1, "a")
+    ht.put(9, "b")                                 # 9 % 8 == 1 → 충돌, 9는 옆 칸으로
+    assert ht.get(9) == "b"
+    ht.remove(1)                                   # 1번 칸에 무덤(tombstone)
+    assert ht.get(9) == "b"                        # 무덤 너머로 탐사 이어져 여전히 찾음
+    assert 1 not in ht
+
+
+def test_open_addressing_resize_keeps_all():
+    ht = HashTableOpenAddressing(capacity=4)
+    for k in range(30):
+        ht.put(k, k * 10)
+    assert len(ht) == 30
+    assert all(ht.get(k) == k * 10 for k in range(30))
+
+
+# ── B-3 dict / set 활용 ─────────────────────────────────────────────────────
+def test_two_sum():
+    assert two_sum([2, 7, 11, 15], 9) == (0, 1)
+    assert two_sum([3, 2, 4], 6) == (1, 2)
+    assert two_sum([3, 3], 6) == (0, 1)
+    assert two_sum([1, 2, 3], 100) is None         # 없으면 None
+
+
+def test_char_frequency():
+    assert char_frequency("banana") == {"b": 1, "a": 3, "n": 2}
+    assert char_frequency("") == {}

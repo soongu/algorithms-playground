@@ -33,6 +33,23 @@ from structures.hash_table import (
     two_sum,
     char_frequency,
 )
+from structures.binary_tree import (
+    TreeNode,
+    build_sample_tree,
+    preorder,
+    inorder,
+    postorder,
+    preorder_iterative,
+    count_nodes,
+    tree_height,
+    tree_diameter,
+)
+from structures.bst import (
+    bst_insert,
+    bst_search,
+    bst_min,
+    build_bst,
+)
 
 
 # ── Stack: LIFO ─────────────────────────────────────────────────────────────
@@ -318,3 +335,93 @@ def test_two_sum():
 def test_char_frequency():
     assert char_frequency("banana") == {"b": 1, "a": 3, "n": 2}
     assert char_frequency("") == {}
+
+
+# ── C-1 이진트리 재귀 순회 ──────────────────────────────────────────────────
+def test_recursive_traversals():
+    tree = build_sample_tree()
+    #         1
+    #        / \
+    #       2   3
+    #      / \   \
+    #     4   5   6
+    assert preorder(tree) == [1, 2, 4, 5, 3, 6]     # 나 → 왼 → 오
+    assert inorder(tree) == [4, 2, 5, 1, 3, 6]      # 왼 → 나 → 오
+    assert postorder(tree) == [4, 5, 2, 6, 3, 1]    # 왼 → 오 → 나
+
+
+def test_traversals_empty_and_single():
+    assert preorder(None) == []
+    assert inorder(None) == []
+    assert postorder(None) == []
+    single = TreeNode(7)
+    assert preorder(single) == [7]
+    assert inorder(single) == [7]
+    assert postorder(single) == [7]
+
+
+# ── C-1 반복(스택) 순회는 재귀 순회와 같은 결과 ─────────────────────────────
+def test_preorder_iterative_matches_recursive():
+    tree = build_sample_tree()
+    assert preorder_iterative(tree) == preorder(tree)   # [1, 2, 4, 5, 3, 6]
+    assert preorder_iterative(None) == []
+    assert preorder_iterative(TreeNode(7)) == [7]
+
+
+# ── C-1 트리로 답 구하기: 노드 수·높이·지름 ─────────────────────────────────
+def test_count_nodes():
+    assert count_nodes(build_sample_tree()) == 6
+    assert count_nodes(None) == 0
+    assert count_nodes(TreeNode(1)) == 1
+
+
+def test_tree_height_edge_based():
+    assert tree_height(None) == -1                  # 빈 트리
+    assert tree_height(TreeNode(1)) == 0            # 리프
+    assert tree_height(build_sample_tree()) == 2    # 1→2→4, 간선 2개
+
+
+def test_tree_diameter():
+    assert tree_diameter(build_sample_tree()) == 4  # 4→2→1→3→6, 간선 4개
+    assert tree_diameter(None) == 0
+    assert tree_diameter(TreeNode(1)) == 0          # 노드 하나: 경로 없음
+    # 일자 트리(한쪽으로만): 지름 = 노드 수 - 1
+    line = TreeNode(1, TreeNode(2, TreeNode(3)))
+    assert tree_diameter(line) == 2
+
+
+# ── C-1 BST 삽입·탐색 ───────────────────────────────────────────────────────
+def test_bst_insert_and_search():
+    root = build_bst([5, 3, 8, 1, 4, 7, 9])
+    for v in [5, 3, 8, 1, 4, 7, 9]:
+        assert bst_search(root, v) is True          # 넣은 값은 다 찾힌다
+    for v in [0, 2, 6, 10]:
+        assert bst_search(root, v) is False         # 안 넣은 값은 없다
+    assert bst_search(None, 1) is False             # 빈 트리
+
+
+def test_bst_inorder_is_sorted():
+    # BST를 중위 순회하면 오름차순 정렬 — BST의 결정적 성질
+    root = build_bst([5, 3, 8, 1, 4, 7, 9])
+    assert inorder(root) == [1, 3, 4, 5, 7, 8, 9]
+
+
+def test_bst_ignores_duplicates():
+    root = build_bst([5, 3, 5, 3, 5])               # 중복은 무시
+    assert inorder(root) == [3, 5]
+    assert count_nodes(root) == 2
+
+
+def test_bst_min():
+    root = build_bst([5, 3, 8, 1, 4, 7, 9])
+    assert bst_min(root) == 1
+    with pytest.raises(ValueError):
+        bst_min(None)
+
+
+def test_bst_skewed_becomes_line():
+    # 정렬된 순서로 넣으면 한쪽으로만 자라 사실상 연결 리스트(높이 = n-1)
+    skewed = build_bst([1, 2, 3, 4, 5])
+    assert tree_height(skewed) == 4                 # 최악: O(n) 높이
+    assert bst_search(skewed, 5) is True
+    assert inorder(skewed) == [1, 2, 3, 4, 5]       # 그래도 정렬 성질은 유지

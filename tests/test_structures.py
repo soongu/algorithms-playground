@@ -50,6 +50,7 @@ from structures.bst import (
     bst_min,
     build_bst,
 )
+from structures.heap import MinHeap
 
 
 # ── Stack: LIFO ─────────────────────────────────────────────────────────────
@@ -425,3 +426,62 @@ def test_bst_skewed_becomes_line():
     assert tree_height(skewed) == 4                 # 최악: O(n) 높이
     assert bst_search(skewed, 5) is True
     assert inorder(skewed) == [1, 2, 3, 4, 5]       # 그래도 정렬 성질은 유지
+
+
+# ── C-2 힙: 넣은 순서와 무관하게 늘 가장 작은 값이 먼저 나온다 ────────────────
+def test_minheap_peek_is_smallest():
+    h = MinHeap()
+    for x in [5, 3, 8, 1, 4, 7, 9]:
+        h.push(x)
+    assert h.peek() == 1                            # 루트 조회 O(1)
+    assert len(h) == 7                              # peek는 꺼내지 않는다
+
+
+def test_minheap_pop_ascending_order():
+    # 무작위로 넣어도 pop은 오름차순 — 힙의 결정적 성질(이 원리가 힙 정렬)
+    h = MinHeap()
+    for x in [5, 3, 8, 1, 4, 7, 9, 2, 6]:
+        h.push(x)
+    ordered = [h.pop() for _ in range(len(h))]
+    assert ordered == [1, 2, 3, 4, 5, 6, 7, 8, 9]
+
+
+def test_minheap_push_pop_interleaved():
+    h = MinHeap()
+    h.push(3)
+    h.push(1)
+    assert h.pop() == 1                             # 지금까지 최솟값
+    h.push(2)
+    h.push(5)
+    assert h.pop() == 2
+    assert h.pop() == 3
+    assert h.pop() == 5
+    assert len(h) == 0
+
+
+def test_minheap_handles_duplicates():
+    h = MinHeap()
+    for x in [4, 1, 4, 1, 2]:
+        h.push(x)
+    assert [h.pop() for _ in range(len(h))] == [1, 1, 2, 4, 4]
+
+
+def test_minheap_empty_raises():
+    h = MinHeap()
+    with pytest.raises(IndexError):
+        h.peek()
+    with pytest.raises(IndexError):
+        h.pop()
+
+
+def test_minheap_heapify_builds_valid_heap():
+    # 리스트를 통째로 O(n)에 힙으로 만든 뒤 꺼내도 오름차순
+    h = MinHeap.heapify([5, 3, 8, 1, 4, 7, 9])
+    assert h.peek() == 1
+    assert [h.pop() for _ in range(len(h))] == [1, 3, 4, 5, 7, 8, 9]
+
+
+def test_minheap_heapify_copies_source():
+    src = [5, 3, 8, 1]
+    MinHeap.heapify(src)
+    assert src == [5, 3, 8, 1]                      # 원본은 건드리지 않는다

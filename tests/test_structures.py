@@ -51,6 +51,11 @@ from structures.bst import (
     build_bst,
 )
 from structures.heap import MinHeap
+from structures.graph import (
+    AdjacencyMatrixGraph,
+    AdjacencyListGraph,
+    build_adjacency_list,
+)
 
 
 # ── Stack: LIFO ─────────────────────────────────────────────────────────────
@@ -485,3 +490,62 @@ def test_minheap_heapify_copies_source():
     src = [5, 3, 8, 1]
     MinHeap.heapify(src)
     assert src == [5, 3, 8, 1]                      # 원본은 건드리지 않는다
+
+
+# ── C-3 인접 행렬 그래프 ────────────────────────────────────────────────────
+def test_adjacency_matrix_undirected():
+    g = AdjacencyMatrixGraph(5)
+    for u, v in [(0, 1), (0, 2), (1, 2), (1, 3), (2, 3), (3, 4)]:
+        g.add_edge(u, v)
+    assert g.has_edge(1, 3) is True
+    assert g.has_edge(3, 1) is True                 # 무방향: 대칭이라 반대도 True
+    assert g.has_edge(0, 4) is False
+    assert g.neighbors(1) == [0, 2, 3]
+    assert g.degree(1) == 3
+    assert g.degree(4) == 1
+
+
+def test_adjacency_matrix_directed_and_weight():
+    g = AdjacencyMatrixGraph(3)
+    g.add_edge(0, 1, weight=5, directed=True)
+    assert g.has_edge(0, 1) is True
+    assert g.has_edge(1, 0) is False               # 방향: 한쪽만 이어진다
+    assert g.matrix[0][1] == 5                      # 가중치를 칸에 저장
+
+
+# ── C-3 인접 리스트 그래프 ──────────────────────────────────────────────────
+def test_adjacency_list_undirected():
+    g = AdjacencyListGraph(5)
+    for u, v in [(0, 1), (0, 2), (1, 2), (1, 3), (2, 3), (3, 4)]:
+        g.add_edge(u, v)
+    assert g.neighbors(1) == [0, 2, 3]
+    assert g.neighbors(4) == [3]
+    assert g.has_edge(1, 3) is True
+    assert g.has_edge(0, 4) is False
+    assert g.degree(1) == 3
+
+
+def test_adjacency_list_directed():
+    g = AdjacencyListGraph(3)
+    g.add_edge(0, 1, directed=True)
+    g.add_edge(0, 2, directed=True)
+    assert g.neighbors(0) == [1, 2]
+    assert g.neighbors(1) == []                     # 방향: 1은 나가는 간선이 없다
+    assert g.degree(0) == 2
+
+
+# ── C-3 실전 트랙: defaultdict(list) 인접 리스트 ────────────────────────────
+def test_build_adjacency_list_undirected():
+    edges = [(0, 1), (0, 2), (1, 3), (3, 4)]
+    adj = build_adjacency_list(edges)               # 무방향
+    assert adj[0] == [1, 2]
+    assert adj[3] == [1, 4]
+    assert sorted(adj[1]) == [0, 3]
+
+
+def test_build_adjacency_list_directed():
+    edges = [(0, 1), (0, 2), (1, 2)]
+    adj = build_adjacency_list(edges, directed=True)
+    assert adj[0] == [1, 2]
+    assert adj[1] == [2]
+    assert 2 not in adj                             # 2는 나가는 간선 없음 → 키 자체가 없다

@@ -1,4 +1,4 @@
-"""정렬(sorting) — 뒤죽박죽인 데이터를 규칙에 맞게 줄 세우는 알고리즘. (D-1 비교 기반 정렬)
+"""정렬(sorting) — 뒤죽박죽인 데이터를 규칙에 맞게 줄 세우는 알고리즘. (D-1 비교 정렬 · D-2 선형 정렬)
 
 지금까지(A~C)는 데이터를 담는 '그릇'(자료구조)을 만들었다. 이제 그 위에서 도는
 '알고리즘'으로 넘어온다. 그 첫걸음이 정렬이다. 정렬은 그 자체로 끝나지 않고,
@@ -11,8 +11,9 @@
   ② 제자리(in-place): 입력 배열 말고 추가로 쓰는 공간이 O(1)인가
   ③ 비교(comparison): 원소끼리 크기를 '비교'해서 자리를 정하는가
 
-이 모듈(D-1)은 ③ 비교 기반 정렬만 다룬다. 비교를 아예 하지 않아 O(n)까지 내려가는
-계수·기수 정렬과, 실전에서 쓰는 내장 sorted()·key 는 다음 모듈(D-2)에서 만난다.
+이 파일은 비교 기반 정렬(D-1)에 더해, 비교를 아예 하지 않아 O(n)까지 내려가는
+계수·기수 정렬(D-2)도 함께 담는다. 두 선형 정렬의 빅오는 아래 각 함수 docstring에 있고,
+실전에서 쓰는 내장 sorted()·list.sort()·key 는 교안(D-2)에서 본격적으로 다룬다.
 
   ┌──────────────┬──────────────┬──────────────┬────────┬────────┐
   │ 정렬          │ 평균 시간     │ 최악 시간     │ 공간    │ 안정성  │
@@ -181,13 +182,83 @@ def heap_sort(arr):
     return [heapq.heappop(a) for _ in range(len(a))]   # 하나씩 빼면 오름차순 O(n log n)
 
 
+# ── D-2: 비교를 하지 않는 선형 정렬 (계수·기수) ──────────────────────────────
+# 비교 정렬은 아무리 잘해도 O(n log n)이 한계다('비교의 벽'). 원소끼리 비교하는 대신
+# 값 자체를 열쇠로 쓰면 이 벽을 넘어 O(n)에 정렬할 수 있다. 대신 값이 '정수'이고 그
+# 범위가 좁아야 한다는 조건이 붙는다.
+
+
+def counting_sort(arr):
+    """계수 정렬 — 각 값이 몇 번 나오는지 세어 O(n+k)에 줄 세운다. 비교 0회·안정·공간 O(n+k).
+
+    원소끼리 크기를 비교하지 않는다. 대신 '개수 배열(count)'에 값마다 등장 횟수를 세고,
+    작은 값부터 그 횟수만큼 다시 펼치면 정렬이 끝난다. k = (최댓값 - 최솟값 + 1)이 값의
+    범위이고, 시간·공간이 모두 O(n+k)라 범위가 좁을 때만 빠르다 — 값이 10억까지 벌어지면
+    개수 배열이 10억 칸이라 O(n)이 무너진다. 정수 전용(실수·문자열엔 못 쓴다).
+    """
+    a = list(arr)
+    if not a:
+        return a
+    lo, hi = min(a), max(a)
+    k = hi - lo + 1                         # 값의 범위: 개수 배열의 칸 수
+    count = [0] * k
+    for x in a:
+        count[x - lo] += 1                  # 최솟값을 0번 칸으로 당겨 값을 칸에 센다
+    out = []
+    for i in range(k):                      # 작은 값(0번 칸)부터 개수만큼 펼친다
+        out.extend([i + lo] * count[i])
+    return out
+
+
+def radix_sort(arr):
+    """기수 정렬 — 낮은 자릿수부터 자릿수별로 안정 정렬을 반복한다. O(d·(n+k))·안정·공간 O(n).
+
+    음이 아닌 정수 전용. 1의 자리, 10의 자리, 100의 자리… 순으로(LSD, 최하위 자리부터)
+    각 자릿수를 기준으로 안정 계수 정렬을 d번(가장 긴 수의 자릿수) 돌린다. 각 단계가
+    '안정'이어야 앞서 맞춰 둔 아랫자리 순서가 흐트러지지 않는다. 자릿값은 늘 0~9라
+    k=10 상수여서, 자릿수 d가 작으면 사실상 O(n)처럼 동작한다.
+    """
+    a = list(arr)
+    if not a:
+        return a
+    if min(a) < 0:                          # 음수는 자릿값 개념이 흔들려 이 구현 밖이다
+        raise ValueError("radix_sort는 음이 아닌 정수만 지원한다")
+    max_val = max(a)
+    exp = 1                                 # 지금 보는 자릿수의 자릿값(1·10·100…)
+    while max_val // exp > 0:               # 가장 긴 수의 자릿수만큼 반복
+        a = _counting_sort_by_digit(a, exp)
+        exp *= 10
+    return a
+
+
+def _counting_sort_by_digit(a, exp):
+    """exp 자릿수(1·10·100…)를 기준으로 안정 계수 정렬한다(기수 정렬의 한 단계). O(n+10).
+
+    누적 개수(cumulative count)로 각 원소가 놓일 '끝 위치'를 정하고, 입력을 뒤에서부터
+    훑어 그 자리에 놓는다. 뒤에서부터 놓아야 같은 자릿값끼리 원래 순서가 지켜진다(안정).
+    """
+    n = len(a)
+    out = [0] * n
+    count = [0] * 10                        # 자릿값은 0~9 열 칸
+    for x in a:
+        count[(x // exp) % 10] += 1         # 이 자릿수의 값이 몇 번 나오나
+    for d in range(1, 10):
+        count[d] += count[d - 1]            # 누적합 → 각 자릿값이 끝나는 위치
+    for x in reversed(a):                   # 뒤에서부터 놓아 안정성을 지킨다
+        d = (x // exp) % 10
+        count[d] -= 1
+        out[count[d]] = x
+    return out
+
+
 if __name__ == "__main__":
-    # uv run python algorithms/sorting.py — 여섯 정렬이 같은 답을 내는지 눈으로 확인
+    # uv run python algorithms/sorting.py — 여덟 정렬이 같은 답을 내는지 눈으로 확인
     sample = [5, 2, 9, 1, 5, 6]
     for name, fn in [
         ("bubble", bubble_sort), ("selection", selection_sort),
         ("insertion", insertion_sort), ("merge", merge_sort),
         ("quick", quick_sort), ("heap", heap_sort),
+        ("counting", counting_sort), ("radix", radix_sort),   # D-2 선형 정렬
     ]:
         print(f"{name:10s} {sample} -> {fn(sample)}")
     print("원본 보존:", sample)              # 입력은 그대로여야 한다

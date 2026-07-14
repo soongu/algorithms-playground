@@ -19,6 +19,8 @@ from algorithms.sorting import (
     quick_sort,
     partition,
     heap_sort,
+    counting_sort,
+    radix_sort,
 )
 
 ALL_SORTS = [bubble_sort, selection_sort, insertion_sort,
@@ -134,3 +136,61 @@ def test_quick_sort_worst_case_still_correct():
 def test_heap_sort_uses_heap_property():
     """힙 정렬은 '다 넣고 하나씩 빼면 오름차순'을 그대로 보인다."""
     assert heap_sort([5, 2, 9, 1, 5, 6]) == [1, 2, 5, 5, 6, 9]
+
+
+# ── D-2: 선형 정렬 (계수·기수) ────────────────────────────────────────────────
+
+NONNEG_CASES = [
+    [],
+    [0],
+    [7],
+    [1, 2, 3, 4, 5],
+    [5, 4, 3, 2, 1],
+    [5, 2, 9, 1, 5, 6],
+    [3, 3, 3, 3],
+    [0, 0, 1, 0, 1],
+    [170, 45, 75, 90, 802, 24, 2, 66],   # 여러 자릿수 — 기수 정렬용
+]
+
+
+@pytest.mark.parametrize("data", CASES)
+def test_counting_sort_matches_builtin(data):
+    """계수 정렬은 음수를 포함한 모든 정수 케이스에서 sorted() 와 일치한다."""
+    assert counting_sort(data) == sorted(data)
+
+
+def test_counting_sort_random_inputs():
+    """무작위 정수 입력에서도 계수 정렬이 sorted() 와 일치한다."""
+    rng = random.Random(7)
+    for _ in range(30):
+        data = [rng.randint(-30, 30) for _ in range(rng.randint(0, 40))]
+        assert counting_sort(data) == sorted(data)
+
+
+@pytest.mark.parametrize("data", NONNEG_CASES)
+def test_radix_sort_matches_builtin(data):
+    """기수 정렬은 음이 아닌 정수 케이스에서 sorted() 와 일치한다."""
+    assert radix_sort(data) == sorted(data)
+
+
+def test_radix_sort_random_nonnegative():
+    """무작위 음이 아닌 정수 입력에서도 기수 정렬이 sorted() 와 일치한다."""
+    rng = random.Random(11)
+    for _ in range(30):
+        data = [rng.randint(0, 9999) for _ in range(rng.randint(0, 50))]
+        assert radix_sort(data) == sorted(data)
+
+
+def test_radix_sort_rejects_negatives():
+    """기수 정렬은 음수를 만나면 명확히 거부한다(이 구현의 범위 밖)."""
+    with pytest.raises(ValueError):
+        radix_sort([3, -1, 2])
+
+
+@pytest.mark.parametrize("sort_fn", [counting_sort, radix_sort])
+def test_linear_sorts_do_not_mutate(sort_fn):
+    """계수·기수 정렬도 원본 리스트를 바꾸지 않고 새 리스트를 돌려준다."""
+    data = [5, 2, 9, 1, 5, 6]
+    original = data.copy()
+    sort_fn(data)
+    assert data == original

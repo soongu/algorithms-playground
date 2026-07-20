@@ -144,6 +144,11 @@ def test_with_path_unreachable():
     assert dijkstra_with_path(WEIGHTED, 0, 5) == (INF, [])
 
 
+def test_with_path_end_not_in_graph():
+    # 그래프에 아예 없는 정점도 '못 닿는' 경우다 — 예외가 아니라 (inf, [])
+    assert dijkstra_with_path(WEIGHTED, 0, 99) == (INF, [])
+
+
 def test_with_path_distance_matches_dijkstra():
     table = dijkstra_heap(WEIGHTED, 0)
     for end in WEIGHTED:

@@ -178,8 +178,8 @@ def dijkstra_with_path(graph, start, end):
                 previous[nxt] = node    # 이 정점으로 오는 최단 길의 직전 정점
                 heapq.heappush(heap, (new_dist, nxt))
 
-    if dist[end] == INF:
-        return INF, []                  # 끝내 못 닿았다
+    if dist.get(end, INF) == INF:
+        return INF, []                  # 끝내 못 닿았다(그래프에 없는 정점도 여기로)
 
     path = []                           # end에서 previous를 거꾸로 타고 start까지
     node = end
